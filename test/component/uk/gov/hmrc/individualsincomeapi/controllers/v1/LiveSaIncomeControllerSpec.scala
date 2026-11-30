@@ -16,18 +16,19 @@
 
 package component.uk.gov.hmrc.individualsincomeapi.controllers.v1
 
-import component.uk.gov.hmrc.individualsincomeapi.stubs.{AuthStub, BaseSpec, DesStub, IndividualsMatchingApiStub}
+import component.uk.gov.hmrc.individualsincomeapi.stubs.{AuthStub, BaseSpec, IndividualsMatchingApiStub, IntegrationPlatformStub}
 import play.api.libs.json.Json
-import play.api.test.Helpers._
+import play.api.test.Helpers.*
 import scalaj.http.Http
 import uk.gov.hmrc.domain.{Nino, SaUtr}
 import uk.gov.hmrc.individualsincomeapi.domain.TaxYear
-import uk.gov.hmrc.individualsincomeapi.domain.des.{DesSAIncome, DesSAReturn, SAIncome}
+import uk.gov.hmrc.individualsincomeapi.domain.des.{IpSAIncome, IpSAReturn, SAIncome}
+import utils.IpHelper
 
 import java.time.LocalDate
 import java.util.UUID
 
-class LiveSaIncomeControllerSpec extends BaseSpec {
+class LiveSaIncomeControllerSpec extends BaseSpec with IpHelper {
   private val matchId = UUID.randomUUID().toString
   private val nino = Nino("AA100009B")
   private val fromYear = LocalDate.now.getYear - 6
@@ -36,11 +37,13 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
   private val fromTaxYear = TaxYear(s"$fromYear-${yearRange(fromYear)}")
   private val toTaxYear = TaxYear(s"$toYear-${yearRange(toYear)}")
 
-  private val desIncomes = Seq(
-    DesSAIncome(
+  private val ipName = integrationPlatformName(app)
+
+  private val ipIncomes = Seq(
+    IpSAIncome(
       taxYear = "2019",
       returnList = Seq(
-        DesSAReturn(
+        IpSAReturn(
           caseStartDate = Some(LocalDate.parse("2015-01-15")),
           receivedDate = Some(LocalDate.parse("2018-11-05")),
           utr = SaUtr("2432552644"),
@@ -78,8 +81,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the user")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the user")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa root resources")
       val response = Http(
@@ -162,8 +171,8 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES is rate limited")
-      DesStub
+      And(s"$ipName is rate limited")
+      IntegrationPlatformStub
         .searchSelfAssessmentIncomeForPeriodReturnsRateLimitErrorFor(nino, fromTaxYear, toTaxYear, clientId)
 
       When("I request the sa root resources")
@@ -191,8 +200,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the user")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the user")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the employments")
       val response = Http(
@@ -254,8 +269,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the user")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the user")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the self employments")
       val response = Http(
@@ -315,8 +336,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa summary")
       val response = Http(
@@ -376,8 +403,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa trusts income")
       val response = Http(
@@ -437,8 +470,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa foreign income")
       val response = Http(
@@ -500,8 +539,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa partnerships income")
       val response = Http(
@@ -563,8 +608,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa interests and dividends income")
       val response =
@@ -630,8 +681,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa pensions and state benefits income")
       val response =
@@ -695,8 +752,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa UK properties income income")
       val response = Http(
@@ -758,8 +821,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa additional information")
       val response =
@@ -824,8 +893,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa other income")
       val response = Http(
@@ -887,8 +962,14 @@ class LiveSaIncomeControllerSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return self-assessment data for the individual")
-      DesStub.searchSelfAssessmentIncomeForPeriodReturns(nino, fromTaxYear, toTaxYear, clientId, desIncomes)
+      And(s"$ipName will return self-assessment data for the individual")
+      IntegrationPlatformStub.searchSelfAssessmentIncomeForPeriodReturns(
+        nino,
+        fromTaxYear,
+        toTaxYear,
+        clientId,
+        ipIncomes
+      )
 
       When("I request the sa source")
       val response = Http(

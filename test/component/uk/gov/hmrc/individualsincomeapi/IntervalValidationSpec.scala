@@ -16,18 +16,20 @@
 
 package component.uk.gov.hmrc.individualsincomeapi
 
-import component.uk.gov.hmrc.individualsincomeapi.stubs.{AuthStub, BaseSpec, DesStub, IndividualsMatchingApiStub}
-import play.api.http.Status._
+import component.uk.gov.hmrc.individualsincomeapi.stubs.{AuthStub, BaseSpec, IndividualsMatchingApiStub, IntegrationPlatformStub}
+import play.api.Application
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.test.Helpers.OK
 import scalaj.http.Http
-import uk.gov.hmrc.individualsincomeapi.domain.des.{DesEmployment, DesEmployments, DesPayment}
+import uk.gov.hmrc.individualsincomeapi.domain.des.{IpEmployment, IpEmployments, IpPayment}
 import uk.gov.hmrc.individualsincomeapi.util.Dates
+import utils.IpHelper
 
 import java.time.{LocalDate, LocalDateTime}
 import java.util.UUID
 
-class IntervalValidationSpec extends BaseSpec {
+class IntervalValidationSpec extends BaseSpec with IpHelper {
 
   val matchId = UUID.randomUUID.toString
   val nino = "CS700100A"
@@ -35,6 +37,8 @@ class IntervalValidationSpec extends BaseSpec {
   lazy val today = LocalDateTime.now.format(Dates.localDatePattern)
   lazy val yesterday = LocalDateTime.now.minusDays(1).format(Dates.localDatePattern)
   val payeIncomeScope = "read:individuals-income-paye"
+
+  private val ipName = integrationPlatformName(app)
 
   Feature("Date interval query parameter validation") {
 
@@ -102,12 +106,12 @@ class IntervalValidationSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.willRespondWith(matchId, OK, s"""{"matchId" : "$matchId", "nino" : "$nino"}""")
 
-      And("DES will return employments for the NINO between fromDate and today")
-      DesStub.searchEmploymentIncomeForPeriodReturns(
+      And(s"$ipName will return employments for the NINO between fromDate and today")
+      IntegrationPlatformStub.searchEmploymentIncomeForPeriodReturns(
         nino,
         fromDate,
         today,
-        DesEmployments(Seq(DesEmployment(Seq(DesPayment(LocalDate.parse(yesterday), 100.5)))))
+        IpEmployments(Seq(IpEmployment(Seq(IpPayment(LocalDate.parse(yesterday), 100.5)))))
       )
 
       When("I request individual income for the existing matchId without a toDate")

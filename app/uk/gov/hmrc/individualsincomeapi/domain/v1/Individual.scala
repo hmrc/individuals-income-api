@@ -18,7 +18,7 @@ package uk.gov.hmrc.individualsincomeapi.domain.v1
 
 import play.api.libs.json.{Format, Json}
 import uk.gov.hmrc.domain.{EmpRef, Nino, SaUtr}
-import uk.gov.hmrc.individualsincomeapi.domain.des.{DesSAIncome, DesSAReturn, SAIncome}
+import uk.gov.hmrc.individualsincomeapi.domain.des.{IpSAIncome, IpSAReturn, SAIncome}
 
 import java.time.LocalDate
 import java.time.LocalDate.parse
@@ -33,7 +33,7 @@ case class Individual(
   lastName: String,
   dateOfBirth: LocalDate,
   income: Seq[Payment],
-  saIncome: Seq[DesSAIncome]
+  saIncome: Seq[IpSAIncome]
 )
 
 case class Payment(
@@ -86,10 +86,10 @@ object SandboxIncomeData {
       Payment(500.25, parse(s"${year - 1}-02-16"), Some(disneyEmployerReference), weekPayNumber = Some(46))
     ),
     Seq(
-      DesSAIncome(
+      IpSAIncome(
         s"${year - 1}",
         Seq(
-          DesSAReturn(
+          IpSAReturn(
             caseStartDate = Some(parse("2015-01-06")),
             receivedDate = Some(parse("2017-06-06")),
             utr = sandboxUtr,
@@ -118,7 +118,7 @@ object SandboxIncomeData {
           )
         )
       ),
-      DesSAIncome(s"$year", Seq(DesSAReturn(Some(parse("2015-01-06")), Some(parse(s"${year - 2}-10-06")), sandboxUtr)))
+      IpSAIncome(s"$year", Seq(IpSAReturn(Some(parse("2015-01-06")), Some(parse(s"${year - 2}-10-06")), sandboxUtr)))
     )
   )
 }
