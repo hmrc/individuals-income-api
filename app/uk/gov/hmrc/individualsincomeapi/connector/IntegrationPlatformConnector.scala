@@ -89,7 +89,8 @@ trait IntegrationPlatformConnector(http: HttpClientV2)(implicit ec: ExecutionCon
   }
 
   def recover[A](x: Future[Seq[A]]): Future[Seq[A]] = x.recoverWith {
-    case UpstreamErrorResponse(_, 404, _, _) => Future.successful(Seq.empty)
+    case UpstreamErrorResponse(_, 404, _, _) =>
+      Future.successful(Seq.empty)
     case UpstreamErrorResponse(msg, 429, _, _) =>
       logger.warn(s"$ipName Rate limited: $msg")
       Future.failed(new TooManyRequestException(msg))

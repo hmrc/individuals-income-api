@@ -56,11 +56,11 @@ class LiveIncomeService @Inject() (
   ): Future[Seq[Payment]] =
     for {
       ninoMatch <- matchingConnector.resolve(matchId)
-      desEmployments <- cache.get(
-                          cacheId(matchId, interval),
-                          withRetry(ipConnector.fetchEmployments(ninoMatch.nino, interval))
-                        )
-    } yield (desEmployments flatMap IpEmployments.toPayments).sortBy(_.paymentDate).reverse
+      ipEmployments <- cache.get(
+                         cacheId(matchId, interval),
+                         withRetry(ipConnector.fetchEmployments(ninoMatch.nino, interval))
+                       )
+    } yield (ipEmployments flatMap IpEmployments.toPayments).sortBy(_.paymentDate).reverse
 
   private def cacheId(matchId: UUID, interval: Interval) = new CacheId {
     override val id: String = s"$matchId-${interval.fromDate}-${interval.toDate}"

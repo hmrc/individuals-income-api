@@ -28,7 +28,7 @@ import org.scalatestplus.mockito.MockitoSugar
 import play.api.Application
 import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.libs.json.Json
-import play.api.mvc.RequestHeader
+import play.api.mvc.{AnyContentAsEmpty, RequestHeader}
 import play.api.test.FakeRequest
 import uk.gov.hmrc.domain.Nino
 import uk.gov.hmrc.http.client.HttpClientV2
@@ -156,7 +156,7 @@ trait IntegrationPlatformConnectorSpec
         )
       )
 
-      val result = fetchSAI(underTest, nino, interval)
+      val result: Seq[IpSAIncome] = fetchSAI(underTest, nino, interval)
       result shouldBe Seq(ipSAIncome)
     }
 
@@ -211,11 +211,9 @@ class DesConnectorSpec extends IntegrationPlatformConnectorSpec {
       .withHeader(HeaderNames.authorisation, equalTo(s"Bearer $desAuthorizationToken"))
       .withHeader("Environment", equalTo(desEnvironment))
 
-  override def stubSAIHeaders(mappingBuilder: MappingBuilder): MappingBuilder = {
-    implicit val hc: HeaderCarrier = HeaderCarrier().withExtraHeaders("X-Client-ID" -> originatorId)
+  override def stubSAIHeaders(mappingBuilder: MappingBuilder): MappingBuilder =
     stubEmpHeaders(mappingBuilder)
       .withHeader("OriginatorId", equalTo(s"MDTP_CLIENTID=$originatorId"))
-  }
 
   def fetchSAI(
     connector: IntegrationPlatformConnector,
@@ -229,7 +227,7 @@ class DesConnectorSpec extends IntegrationPlatformConnectorSpec {
   "DesConnector when extracting X-Correlation-Id" should {
 
     "extractCorrelationId return header when CorrelationId is present" in new Setup {
-      val request = FakeRequest().withHeaders("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
+      val request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest().withHeaders("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
       val result: Seq[(String, String)] = underTest.extractCorrelationId(request)
       result mustBe Seq("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
     }
@@ -285,13 +283,13 @@ class HipConnectorSpec extends IntegrationPlatformConnectorSpec {
   "HipConnector when using correlationId" should {
 
     "extractCorrelationId returns correlationId header when correlationId is present" in new Setup {
-      val request = FakeRequest().withHeaders("correlationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
+      val request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest().withHeaders("correlationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
       val result: Seq[(String, String)] = underTest.extractCorrelationId(request)
       result mustBe Seq("correlationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
     }
 
     "extractCorrelationId returns correlationId header with X-Correlation-ID value when correlationId is not present" in new Setup {
-      val request = FakeRequest().withHeaders("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
+      val request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest().withHeaders("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
       val result: Seq[(String, String)] = underTest.extractCorrelationId(request)
       result mustBe Seq("correlationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
     }

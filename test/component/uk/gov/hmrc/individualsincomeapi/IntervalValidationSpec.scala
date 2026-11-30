@@ -17,7 +17,6 @@
 package component.uk.gov.hmrc.individualsincomeapi
 
 import component.uk.gov.hmrc.individualsincomeapi.stubs.{AuthStub, BaseSpec, IndividualsMatchingApiStub, IntegrationPlatformStub}
-import play.api.Application
 import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.test.Helpers.OK
@@ -31,11 +30,11 @@ import java.util.UUID
 
 class IntervalValidationSpec extends BaseSpec with IpHelper {
 
-  val matchId = UUID.randomUUID.toString
+  val matchId: String = UUID.randomUUID.toString
   val nino = "CS700100A"
   val fromDate = "2016-04-01"
-  lazy val today = LocalDateTime.now.format(Dates.localDatePattern)
-  lazy val yesterday = LocalDateTime.now.minusDays(1).format(Dates.localDatePattern)
+  lazy val today: String = LocalDateTime.now.format(Dates.localDatePattern)
+  lazy val yesterday: String = LocalDateTime.now.minusDays(1).format(Dates.localDatePattern)
   val payeIncomeScope = "read:individuals-income-paye"
 
   private val ipName = integrationPlatformName(app)
