@@ -227,7 +227,8 @@ class DesConnectorSpec extends IntegrationPlatformConnectorSpec {
   "DesConnector when extracting X-Correlation-Id" should {
 
     "extractCorrelationId return header when CorrelationId is present" in new Setup {
-      val request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest().withHeaders("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
+      val request: FakeRequest[AnyContentAsEmpty.type] =
+        FakeRequest().withHeaders("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
       val result: Seq[(String, String)] = underTest.extractCorrelationId(request)
       result mustBe Seq("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
     }
@@ -283,13 +284,15 @@ class HipConnectorSpec extends IntegrationPlatformConnectorSpec {
   "HipConnector when using correlationId" should {
 
     "extractCorrelationId returns correlationId header when correlationId is present" in new Setup {
-      val request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest().withHeaders("correlationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
+      val request: FakeRequest[AnyContentAsEmpty.type] =
+        FakeRequest().withHeaders("correlationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
       val result: Seq[(String, String)] = underTest.extractCorrelationId(request)
       result mustBe Seq("correlationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
     }
 
     "extractCorrelationId returns correlationId header with X-Correlation-ID value when correlationId is not present" in new Setup {
-      val request: FakeRequest[AnyContentAsEmpty.type] = FakeRequest().withHeaders("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
+      val request: FakeRequest[AnyContentAsEmpty.type] =
+        FakeRequest().withHeaders("X-Correlation-ID" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
       val result: Seq[(String, String)] = underTest.extractCorrelationId(request)
       result mustBe Seq("correlationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a")
     }

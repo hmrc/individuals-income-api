@@ -150,10 +150,10 @@ class HipConnector @Inject() (servicesConfig: ServicesConfig, http: HttpClientV2
   val extractCorrelationId: RequestHeader => Seq[(String, String)] = {
     val (xHeader, hipHeader) = ("X-Correlation-ID", "correlationId")
     req =>
-      (req.headers.toSimpleMap.find { case (key, _) =>
-        key == hipHeader
-      }
-        orElse req.headers.toSimpleMap.find { case (key, _) => key == xHeader })
+      (
+        req.headers.toSimpleMap.find { case (key, _) => key == hipHeader }
+          orElse req.headers.toSimpleMap.find { case (key, _) => key == xHeader }
+      )
         .map { case (_, headerValue) => headerValue }
         .fold(Seq(hipHeader -> genCorrelationId))(headerValue => Seq(hipHeader -> headerValue))
   }

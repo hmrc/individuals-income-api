@@ -23,7 +23,7 @@ import uk.gov.hmrc.mongo.MongoComponent
 import javax.inject.{Inject, Singleton}
 import scala.concurrent.ExecutionContext
 
-    @Singleton
+@Singleton
 class ShortLivedCache @Inject() (
   override val cacheConfig: CacheRepositoryConfiguration,
   configuration: Configuration,
