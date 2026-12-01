@@ -22,13 +22,16 @@ import org.scalatest.matchers.should.Matchers
 import org.scalatest.prop.TableDrivenPropertyChecks
 import org.scalatestplus.play.guice.GuiceOneAppPerSuite
 import uk.gov.hmrc.individualsincomeapi.util.IntervalQueryStringBinder
+import utils.IpHelper
 
 import java.time.LocalDate
 
 class IntervalQueryStringBinderSpec
-    extends AnyFlatSpec with Matchers with EitherValues with TestDates with GuiceOneAppPerSuite {
+    extends AnyFlatSpec with Matchers with EitherValues with TestDates with GuiceOneAppPerSuite with IpHelper {
 
   lazy val intervalQueryStringBinder = new IntervalQueryStringBinder
+
+  private val ipName = integrationPlatformName(app)
 
   "Interval query string binder" should "fail to bind a missing or malformed fromDate or a malformed toDate parameter" in new TableDrivenPropertyChecks {
     val fixtures = Table(
@@ -67,19 +70,19 @@ class IntervalQueryStringBinderSpec
     maybeEither shouldBe Some(Left("Invalid time period requested"))
   }
 
-  it should "bind an interval from a date range beginning after the des data inception date" in {
+  it should s"bind an interval from a date range beginning after the $ipName data inception date" in {
     val maybeEither =
       intervalQueryStringBinder.bind("", Map("fromDate" -> Seq("2013-04-01"), "toDate" -> Seq("2014-12-31")))
     maybeEither shouldBe Some(Right(toInterval("2013-04-01T00:00:00.000", "2014-12-31T00:00:00.001")))
   }
 
-  it should "bind an interval from an date range beginning on the des data inception date" in {
+  it should s"bind an interval from an date range beginning on the $ipName data inception date" in {
     val maybeEither =
       intervalQueryStringBinder.bind("", Map("fromDate" -> Seq("2013-03-31"), "toDate" -> Seq("2014-12-31")))
     maybeEither shouldBe Some(Right(toInterval("2013-03-31T00:00:00.000", "2014-12-31T00:00:00.001")))
   }
 
-  it should "fail to bind an interval from an date range beginning before the des data inception date" in {
+  it should s"fail to bind an interval from an date range beginning before the $ipName data inception date" in {
     val maybeEither =
       intervalQueryStringBinder.bind("", Map("fromDate" -> Seq("2013-03-30"), "toDate" -> Seq("2014-12-31")))
     maybeEither shouldBe Some(Left("fromDate earlier than 31st March 2013"))

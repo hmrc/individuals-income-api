@@ -21,23 +21,23 @@ import play.api.http.Status
 import play.api.libs.json.Json
 import uk.gov.hmrc.domain.Nino
 import uk.gov.hmrc.individualsincomeapi.domain.TaxYear
-import uk.gov.hmrc.individualsincomeapi.domain.des.{DesEmployments, DesSAIncome}
+import uk.gov.hmrc.individualsincomeapi.domain.des.{IpEmployments, IpSAIncome}
 import uk.gov.hmrc.individualsincomeapi.domain.v1.JsonFormatters._
 import com.github.tomakehurst.wiremock.stubbing.StubMapping
 
-object DesStub extends MockHost(23000) {
+object IntegrationPlatformStub extends MockHost(23000) {
 
   def searchEmploymentIncomeForPeriodReturns(
     nino: String,
     fromDate: String,
     toDate: String,
-    desEmployments: DesEmployments
+    ipEmployments: IpEmployments
   ): StubMapping =
     mock.register(
       get(urlPathEqualTo(s"/individuals/nino/$nino/employments/income"))
         .withQueryParam("from", equalTo(fromDate))
         .withQueryParam("to", equalTo(toDate))
-        .willReturn(aResponse().withStatus(Status.OK).withBody(Json.toJson(desEmployments).toString()))
+        .willReturn(aResponse().withStatus(Status.OK).withBody(Json.toJson(ipEmployments).toString()))
     )
 
   def searchEmploymentIncomeReturnsNoIncomeFor(nino: String, fromDate: String, toDate: String): StubMapping =
@@ -75,14 +75,14 @@ object DesStub extends MockHost(23000) {
     startYear: TaxYear,
     endYear: TaxYear,
     clientId: String,
-    desSAIncomes: Seq[DesSAIncome]
+    ipSAIncomes: Seq[IpSAIncome]
   ): StubMapping =
     mock.register(
       get(urlPathEqualTo(s"/individuals/nino/$nino/self-assessment/income"))
         .withHeader("OriginatorId", equalTo(s"MDTP_CLIENTID=$clientId"))
         .withQueryParam("startYear", equalTo(startYear.endYr.toString))
         .withQueryParam("endYear", equalTo(endYear.endYr.toString))
-        .willReturn(aResponse().withStatus(Status.OK).withBody(Json.toJson(desSAIncomes).toString()))
+        .willReturn(aResponse().withStatus(Status.OK).withBody(Json.toJson(ipSAIncomes).toString()))
     )
 
   def searchSelfAssessmentIncomeForPeriodReturnsNoDataFor(

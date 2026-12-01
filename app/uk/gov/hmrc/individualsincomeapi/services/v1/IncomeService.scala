@@ -18,9 +18,9 @@ package uk.gov.hmrc.individualsincomeapi.services.v1
 
 import play.api.mvc.RequestHeader
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
-import uk.gov.hmrc.individualsincomeapi.connector.{DesConnector, IndividualsMatchingApiConnector}
+import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
 import uk.gov.hmrc.individualsincomeapi.domain.MatchNotFoundException
-import uk.gov.hmrc.individualsincomeapi.domain.des.DesEmployments
+import uk.gov.hmrc.individualsincomeapi.domain.des.IpEmployments
 import uk.gov.hmrc.individualsincomeapi.domain.v1.JsonFormatters.*
 import uk.gov.hmrc.individualsincomeapi.domain.v1.Payment
 import uk.gov.hmrc.individualsincomeapi.domain.v1.SandboxIncomeData.findByMatchId
@@ -44,7 +44,7 @@ trait IncomeService {
 @Singleton
 class LiveIncomeService @Inject() (
   matchingConnector: IndividualsMatchingApiConnector,
-  desConnector: DesConnector,
+  ipConnector: IntegrationPlatformRouter,
   @Named("retryDelay") retryDelay: Int,
   cache: CacheService
 )(implicit ec: ExecutionContext)
@@ -56,11 +56,11 @@ class LiveIncomeService @Inject() (
   ): Future[Seq[Payment]] =
     for {
       ninoMatch <- matchingConnector.resolve(matchId)
-      desEmployments <- cache.get(
-                          cacheId(matchId, interval),
-                          withRetry(desConnector.fetchEmployments(ninoMatch.nino, interval))
-                        )
-    } yield (desEmployments flatMap DesEmployments.toPayments).sortBy(_.paymentDate).reverse
+      ipEmployments <- cache.get(
+                         cacheId(matchId, interval),
+                         withRetry(ipConnector.fetchEmployments(ninoMatch.nino, interval))
+                       )
+    } yield (ipEmployments flatMap IpEmployments.toPayments).sortBy(_.paymentDate).reverse
 
   private def cacheId(matchId: UUID, interval: Interval) = new CacheId {
     override val id: String = s"$matchId-${interval.fromDate}-${interval.toDate}"

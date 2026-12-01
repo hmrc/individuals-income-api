@@ -21,19 +21,20 @@ import org.mockito.BDDMockito.`given`
 import org.mockito.Mockito.{times, verify}
 import org.scalatest.concurrent.ScalaFutures
 import org.scalatestplus.mockito.MockitoSugar
+import play.api.inject.guice.GuiceApplicationBuilder
 import play.api.mvc.RequestHeader
 import play.api.test.FakeRequest
 import uk.gov.hmrc.domain.{Nino, SaUtr}
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.individualsincomeapi.cache.v1.{CacheRepositoryConfiguration, ShortLivedCache}
-import uk.gov.hmrc.individualsincomeapi.connector.{DesConnector, IndividualsMatchingApiConnector}
+import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
 import uk.gov.hmrc.individualsincomeapi.domain.*
-import uk.gov.hmrc.individualsincomeapi.domain.des.{DesSAIncome, DesSAReturn, SAIncome}
-import uk.gov.hmrc.individualsincomeapi.domain.v1.SandboxIncomeData.sandboxUtr
+import uk.gov.hmrc.individualsincomeapi.domain.des.{IpSAIncome, IpSAReturn, SAIncome}
 import uk.gov.hmrc.individualsincomeapi.domain.v1.*
+import uk.gov.hmrc.individualsincomeapi.domain.v1.SandboxIncomeData.sandboxUtr
 import uk.gov.hmrc.individualsincomeapi.services.v1.{CacheService, LiveSaIncomeService, SaCacheId, SandboxSaIncomeService}
 import unit.uk.gov.hmrc.individualsincomeapi.util.TestDates
-import utils.TestSupport
+import utils.{IpHelper, TestSupport}
 
 import java.time.{LocalDate, LocalDateTime, ZoneId}
 import java.util.UUID
@@ -41,7 +42,7 @@ import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.Future
 import scala.concurrent.Future.successful
 
-class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFutures with TestDates {
+class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFutures with TestDates with IpHelper {
 
   val today = LocalDateTime.now(ZoneId.of("Europe/London"))
   val currentYear = TaxYear.current().startYr
@@ -50,12 +51,14 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   val toPreviousTaxYear = TaxYear.fromEndYear(currentYear - 1)
   val yearInterval = TaxYearInterval(TaxYear("2016-17"), toPreviousTaxYear)
 
+  private val ipName = integrationPlatformName(new GuiceApplicationBuilder().build())
+
   "LiveIncomeService.fetchSaFootprintByMatchId" should {
     "return the saFootprint with saReturns sorted by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchSaFootprint(liveMatchId, taxYearInterval))
 
@@ -76,13 +79,13 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       }
     }
 
-    "retry the SA lookup once if DES returns a 503" in new Setup {
+    s"retry the SA lookup once if $ipName returns a 503" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval))
         .willReturn(Future.failed(UpstreamErrorResponse("""¯\_(ツ)_/¯""", 503, 503)))
-        .willReturn(successful(desIncomes))
+        .willReturn(successful(ipIncomes))
 
       await(liveSaIncomeService.fetchSaFootprint(liveMatchId, taxYearInterval)) shouldBe SaFootprint(
         registrations = Seq(SaRegistration(utr, Some(LocalDate.parse("2017-06-06")))),
@@ -92,7 +95,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
         )
       )
 
-      verify(desConnector, times(2)).fetchSelfAssessmentIncome(any(), any())(using any(), any(), any())
+      verify(mockIpRouter, times(2)).fetchSelfAssessmentIncome(any(), any())(using any(), any(), any())
     }
   }
 
@@ -143,9 +146,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchEmploymentsIncomeByMatchId" should {
     "return the employments income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchEmploymentsIncome(liveMatchId, taxYearInterval))
 
@@ -211,9 +214,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSelfEmploymentsIncomeByMatchId" should {
     "return the self employments income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchSelfEmploymentsIncome(liveMatchId, taxYearInterval))
 
@@ -266,9 +269,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaReturnsSummaryByMatchId" should {
     "return sa tax return summaries by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchReturnsSummary(liveMatchId, taxYearInterval))
 
@@ -321,9 +324,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaTrustsByMatchId" should {
     "return sa tax return trusts income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchTrustsIncome(liveMatchId, taxYearInterval))
 
@@ -376,9 +379,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaForeignIncomeByMatchId" should {
     "return sa tax return foreign income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchForeignIncome(liveMatchId, taxYearInterval))
 
@@ -431,9 +434,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaPartnershipsIncomeByMatchId" should {
     "return sa tax return partnership income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchPartnershipsIncome(liveMatchId, taxYearInterval))
 
@@ -486,9 +489,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaInterestsAndDividendsIncomeByMatchId" should {
     "return sa tax return interests and dividends income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchInterestsAndDividendsIncome(liveMatchId, taxYearInterval))
 
@@ -556,9 +559,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaUkPropertiesIncomeByMatchId" should {
     "return sa UK properties income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchUkPropertiesIncome(liveMatchId, taxYearInterval))
 
@@ -611,9 +614,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaPensionsAndStateBenefitsIncomeByMatchId" should {
     "return sa tax return pensions and state benefits income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchPensionsAndStateBenefitsIncome(liveMatchId, taxYearInterval))
 
@@ -677,9 +680,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaAdditionalInformationByMatchId" should {
     "return sa tax return additional information by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchAdditionalInformation(liveMatchId, taxYearInterval))
 
@@ -735,9 +738,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
   "LiveIncomeService.fetchSaOtherIncomeByMatchId" should {
     "return sa tax return other income by tax year DESCENDING when the matchId is valid" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(desIncomes))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchOtherIncome(liveMatchId, taxYearInterval))
 
@@ -794,7 +797,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
 
   "LiveIncomeService.fetchSaSources" should {
     "return the sa income sources by tax year in descending order when the matchId is valid" in new Setup {
-      val income = DesSAIncome(
+      val income = IpSAIncome(
         "2019",
         Seq(
           anSAReturn.copy(
@@ -812,9 +815,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       )
 
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Seq(income)))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Seq(income)))
 
       val result = await(liveSaIncomeService.fetchSaIncomeSources(liveMatchId, taxYearInterval))
 
@@ -845,7 +848,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
     }
 
     "filter out empty addresses from the response" in new Setup {
-      val income = DesSAIncome(
+      val income = IpSAIncome(
         "2019",
         Seq(
           anSAReturn.copy(
@@ -863,9 +866,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       )
 
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Seq(income)))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Seq(income)))
 
       val result = await(liveSaIncomeService.fetchSaIncomeSources(liveMatchId, taxYearInterval))
 
@@ -893,15 +896,15 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       )
 
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
 
       conversions.foreach { case (indicator, addressType) =>
-        `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval))
+        `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval))
           .willReturn(
             successful(
               Seq(
-                DesSAIncome(
+                IpSAIncome(
                   "2019",
                   Seq(
                     anSAReturn.copy(
@@ -935,9 +938,9 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
 
     "return an empty list when no tax returns exist for the requested period" in new Setup {
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
-      `given`(mockCache.fetchAndGetEntry[Seq[DesSAIncome]](eqTo(saCacheId.id))(using any()))
+      `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(desConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Nil))
+      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Nil))
 
       val result = await(liveSaIncomeService.fetchSaIncomeSources(liveMatchId, taxYearInterval))
       result shouldBe empty
@@ -956,12 +959,12 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
     implicit val hc: HeaderCarrier = HeaderCarrier()
     implicit val rd: RequestHeader = FakeRequest()
     val matchingConnector = mock[IndividualsMatchingApiConnector]
-    val desConnector = mock[DesConnector]
+    val mockIpRouter = mock[IntegrationPlatformRouter]
     val mockCache = mock[ShortLivedCache]
     val mockConfig = mock[CacheRepositoryConfiguration]
     val cacheService = new CacheService(mockCache, mockConfig)
     val sandboxSaIncomeService = new SandboxSaIncomeService()
-    val liveSaIncomeService = new LiveSaIncomeService(matchingConnector, desConnector, cacheService, 1)
+    val liveSaIncomeService = new LiveSaIncomeService(matchingConnector, mockIpRouter, cacheService, 1)
   }
 
   trait TestData {
@@ -972,7 +975,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
     val taxYearInterval = TaxYearInterval(TaxYear("2016-17"), TaxYear("2019-20"))
     val saCacheId = SaCacheId(liveNino, taxYearInterval)
 
-    val anSAReturn = DesSAReturn(
+    val anSAReturn = IpSAReturn(
       caseStartDate = Some(LocalDate.parse("2017-06-06")),
       receivedDate = Some(LocalDate.parse("2018-10-06")),
       utr = utr,
@@ -994,7 +997,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       )
     )
 
-    val anotherSAReturn = DesSAReturn(
+    val anotherSAReturn = IpSAReturn(
       caseStartDate = Some(LocalDate.parse("2017-06-06")),
       receivedDate = Some(LocalDate.parse("2019-06-06")),
       utr = utr,
@@ -1014,14 +1017,14 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       )
     )
 
-    val desIncomes = Seq(
-      DesSAIncome(
+    val ipIncomes = Seq(
+      IpSAIncome(
         taxYear = "2018",
         returnList = Seq(
           anSAReturn
         )
       ),
-      DesSAIncome(
+      IpSAIncome(
         taxYear = "2019",
         returnList = Seq(
           anotherSAReturn

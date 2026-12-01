@@ -86,7 +86,7 @@ class LiveSaIncomeControllerSpec
       Future.successful(Enrolments(Set(Enrolment("test-scope-1"))))
     )
   }
-  
+
   trait NonLocalSetup extends Setup {
     implicit val env: Environment = Environment.simple(mode = Mode.Prod)
     val saIncomeController =
@@ -98,8 +98,8 @@ class LiveSaIncomeControllerSpec
         controllerComponent,
         mockAuditHelper
       )(using ec, appConfig, env)
-  } 
-  
+  }
+
   trait LocalSetup extends Setup {
     implicit val envLocal: Environment = Environment.simple(mode = Mode.Dev)
     val saIncomeController =
@@ -111,7 +111,7 @@ class LiveSaIncomeControllerSpec
         controllerComponent,
         mockAuditHelper
       )(using ec, appConfig, envLocal)
-  } 
+  }
 
   "LiveSaIncomeController.saFootprint" should {
 
@@ -217,7 +217,7 @@ class LiveSaIncomeControllerSpec
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
 
     }
-    
+
     "local set up return 200 with the registration information and self assessment returns for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa?$requestParameters")
@@ -419,7 +419,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "Local setup return 200 and the links without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -626,7 +626,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the employments income returns for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/employments?$requestParameters").withHeaders(
@@ -711,7 +711,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -863,7 +863,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the source income returns for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/source?$requestParameters")
@@ -961,7 +961,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -1117,7 +1117,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the self employments income for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/self-employments?$requestParameters")
@@ -1201,7 +1201,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "Local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -1358,7 +1358,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the self tax return summaries for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/summary?$requestParameters")
@@ -1438,7 +1438,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -1581,7 +1581,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the self tax return trusts for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/trusts?$requestParameters")
@@ -1659,7 +1659,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -1801,7 +1801,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the self tax return foreign income for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/foreign?$requestParameters")
@@ -1879,7 +1879,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -2021,7 +2021,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the self tax return partnerships income for the period" in new NonLocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/partnerships?$requestParameters")
@@ -2099,7 +2099,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -2247,7 +2247,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the self tax return pensions and state benefits income for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/pensions-and-state-benefits?$requestParameters")
@@ -2337,7 +2337,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -2512,7 +2512,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the self tax return interests and dividends income for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/interests-and-dividends?$requestParameters")
@@ -2606,7 +2606,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -2774,7 +2774,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the UK properties income for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/uk-properties?$requestParameters")
@@ -2852,7 +2852,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -3001,7 +3001,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the additional information income for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/additional-information?$requestParameters")
@@ -3092,7 +3092,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local set up return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -3258,7 +3258,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local set up return 200 with the other income for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/other?$requestParameters")
@@ -3338,7 +3338,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =
@@ -3491,7 +3491,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 with the other income for the period" in new LocalSetup {
       val fakeRequest: FakeRequest[AnyContentAsEmpty.type] =
         FakeRequest("GET", s"/individuals/income/sa/further-details?$requestParameters")
@@ -3589,7 +3589,7 @@ class LiveSaIncomeControllerSpec
       verify(saIncomeController.auditHelper, times(1))
         .auditSaApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "local setup return 200 and the self link without toTaxYear when it is not passed in the request" in new LocalSetup {
       val requestParametersWithoutToTaxYear = s"matchId=$matchId&fromTaxYear=${fromTaxYear.formattedTaxYear}"
       val fakeRequestWithoutToTaxYear: FakeRequest[AnyContentAsEmpty.type] =

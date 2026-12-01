@@ -16,23 +16,26 @@
 
 package component.uk.gov.hmrc.individualsincomeapi.controllers.v1
 
-import component.uk.gov.hmrc.individualsincomeapi.stubs.{AuthStub, BaseSpec, DesStub, IndividualsMatchingApiStub}
+import component.uk.gov.hmrc.individualsincomeapi.stubs.{AuthStub, BaseSpec, IndividualsMatchingApiStub, IntegrationPlatformStub}
 import play.api.libs.json.Json
-import play.api.test.Helpers._
+import play.api.test.Helpers.*
 import scalaj.http.Http
-import uk.gov.hmrc.individualsincomeapi.domain.des.{DesEmployment, DesEmployments, DesPayment}
+import uk.gov.hmrc.individualsincomeapi.domain.des.{IpEmployment, IpEmployments, IpPayment}
 import uk.gov.hmrc.individualsincomeapi.domain.v1.SandboxIncomeData.sandboxMatchId
+import utils.IpHelper
 
 import java.time.LocalDate
 import java.util.UUID
 
-class IndividualIncomeSpec extends BaseSpec {
+class IndividualIncomeSpec extends BaseSpec with IpHelper {
 
   val matchId = UUID.randomUUID().toString
   val nino = "CS700100A"
   val fromDate = "2019-04-01"
   val toDate = "2020-01-01"
   val payeIncomeScope = "read:individuals-income-paye"
+
+  private val ipName = integrationPlatformName(app)
 
   Feature("Live individual income") {
 
@@ -44,21 +47,21 @@ class IndividualIncomeSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.hasMatchFor(matchId, nino)
 
-      And("DES will return employments for the NINO")
-      DesStub.searchEmploymentIncomeForPeriodReturns(
+      And(s"$ipName will return employments for the NINO")
+      IntegrationPlatformStub.searchEmploymentIncomeForPeriodReturns(
         nino,
         fromDate,
         toDate,
-        DesEmployments(
+        IpEmployments(
           Seq(
-            DesEmployment(
+            IpEmployment(
               employerDistrictNumber = Some("123"),
               employerSchemeReference = Some("DI45678"),
               payments = Seq(
-                DesPayment(LocalDate.parse("2020-02-09"), 500.25, weekPayNumber = Some(45)),
-                DesPayment(LocalDate.parse("2020-02-16"), 500.25, weekPayNumber = Some(46)),
-                DesPayment(LocalDate.parse("2019-04-15"), 1000.25, monthPayNumber = Some(1)),
-                DesPayment(LocalDate.parse("2019-05-15"), 1000.25, weekPayNumber = Some(2))
+                IpPayment(LocalDate.parse("2020-02-09"), 500.25, weekPayNumber = Some(45)),
+                IpPayment(LocalDate.parse("2020-02-16"), 500.25, weekPayNumber = Some(46)),
+                IpPayment(LocalDate.parse("2019-04-15"), 1000.25, monthPayNumber = Some(1)),
+                IpPayment(LocalDate.parse("2019-05-15"), 1000.25, weekPayNumber = Some(2))
               )
             )
           )
@@ -121,8 +124,8 @@ class IndividualIncomeSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.hasMatchFor(matchId, nino)
 
-      And("DES will return employments for the NINO")
-      DesStub.searchEmploymentIncomeReturnsNoIncomeFor(nino, fromDate, toDate)
+      And(s"$ipName will return employments for the NINO")
+      IntegrationPlatformStub.searchEmploymentIncomeReturnsNoIncomeFor(nino, fromDate, toDate)
 
       When("I request individual income for the existing matchId")
       val response = Http(s"$serviceUrl/paye?matchId=$matchId&fromDate=$fromDate&toDate=$toDate")
@@ -155,8 +158,8 @@ class IndividualIncomeSpec extends BaseSpec {
       And("a valid record in the matching API")
       IndividualsMatchingApiStub.hasMatchFor(matchId, nino)
 
-      And("DES is rate limited")
-      DesStub.searchEmploymentIncomeReturnsRateLimitErrorFor(nino, fromDate, toDate)
+      And(s"$ipName is rate limited")
+      IntegrationPlatformStub.searchEmploymentIncomeReturnsRateLimitErrorFor(nino, fromDate, toDate)
 
       When("I request individual income for the existing matchId")
       val response = Http(s"$serviceUrl/paye?matchId=$matchId&fromDate=$fromDate&toDate=$toDate")

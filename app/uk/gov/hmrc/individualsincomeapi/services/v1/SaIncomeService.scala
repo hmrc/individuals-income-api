@@ -19,11 +19,11 @@ package uk.gov.hmrc.individualsincomeapi.services.v1
 import play.api.mvc.RequestHeader
 import uk.gov.hmrc.domain.Nino
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
-import uk.gov.hmrc.individualsincomeapi.connector.{DesConnector, IndividualsMatchingApiConnector}
+import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
 import uk.gov.hmrc.individualsincomeapi.domain.*
-import uk.gov.hmrc.individualsincomeapi.domain.des.DesSAIncome
-import uk.gov.hmrc.individualsincomeapi.domain.v1.SandboxIncomeData.findByMatchId
+import uk.gov.hmrc.individualsincomeapi.domain.des.IpSAIncome
 import uk.gov.hmrc.individualsincomeapi.domain.v1.*
+import uk.gov.hmrc.individualsincomeapi.domain.v1.SandboxIncomeData.findByMatchId
 
 import java.util.UUID
 import javax.inject.{Inject, Named, Singleton}
@@ -108,7 +108,7 @@ trait SaIncomeService {
   ): Future[Seq[SaIncomeSources]] =
     fetchSaIncomes(matchId, taxYearInterval)(SaIncomeSources.apply)
 
-  protected def fetchSaIncomes[T](matchId: UUID, taxYearInterval: TaxYearInterval)(transform: DesSAIncome => T)(implicit
+  protected def fetchSaIncomes[T](matchId: UUID, taxYearInterval: TaxYearInterval)(transform: IpSAIncome => T)(implicit
     hc: HeaderCarrier,
     request: RequestHeader
   ): Future[Seq[T]]
@@ -118,7 +118,7 @@ trait SaIncomeService {
 class SandboxSaIncomeService extends SaIncomeService {
 
   protected def fetchSaIncomes[T](matchId: UUID, taxYearInterval: TaxYearInterval)(
-    transform: DesSAIncome => T
+    transform: IpSAIncome => T
   )(implicit hc: HeaderCarrier, request: RequestHeader): Future[Seq[T]] =
     findByMatchId(matchId).map(_.saIncome) match {
       case Some(saIncomes) =>
@@ -140,7 +140,7 @@ class SandboxSaIncomeService extends SaIncomeService {
 @Singleton
 class LiveSaIncomeService @Inject() (
   matchingConnector: IndividualsMatchingApiConnector,
-  desConnector: DesConnector,
+  ipRouter: IntegrationPlatformRouter,
   cacheService: CacheService,
   @Named("retryDelay") retryDelay: Int
 )(implicit ec: ExecutionContext)
@@ -149,10 +149,10 @@ class LiveSaIncomeService @Inject() (
   private def fetchSelfAssessmentIncome(nino: Nino, taxYearInterval: TaxYearInterval)(implicit
     hc: HeaderCarrier,
     requestHeader: RequestHeader
-  ): Future[Seq[DesSAIncome]] = {
+  ): Future[Seq[IpSAIncome]] = {
     val cacheId = SaCacheId(nino, taxYearInterval)
     cacheService
-      .get[Seq[DesSAIncome]](cacheId, withRetry(desConnector.fetchSelfAssessmentIncome(nino, taxYearInterval)))
+      .get[Seq[IpSAIncome]](cacheId, withRetry(ipRouter.fetchSelfAssessmentIncome(nino, taxYearInterval)))
   }
 
   private def withRetry[T](body: => Future[T]): Future[T] = body recoverWith {
@@ -160,7 +160,7 @@ class LiveSaIncomeService @Inject() (
   }
 
   protected def fetchSaIncomes[T](matchId: UUID, taxYearInterval: TaxYearInterval)(
-    transform: DesSAIncome => T
+    transform: IpSAIncome => T
   )(implicit hc: HeaderCarrier, request: RequestHeader): Future[Seq[T]] =
     for {
       ninoMatch    <- matchingConnector.resolve(matchId)

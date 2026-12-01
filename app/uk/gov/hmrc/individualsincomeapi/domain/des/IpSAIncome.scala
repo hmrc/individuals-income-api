@@ -22,23 +22,23 @@ import uk.gov.hmrc.individualsincomeapi.domain.TaxYearInterval
 
 import java.time.LocalDate
 
-case class DesSAIncome(taxYear: String, returnList: Seq[DesSAReturn]) {
+case class IpSAIncome(taxYear: String, returnList: Seq[IpSAReturn]) {
 
   def isIn(taxYearInterval: TaxYearInterval) =
     taxYear.toInt >= taxYearInterval.fromTaxYear.endYr && taxYear.toInt <= taxYearInterval.toTaxYear.endYr
 }
 
-object DesSAIncome {
-  implicit val format: Format[DesSAIncome] = Json.format[DesSAIncome]
+object IpSAIncome {
+  implicit val format: Format[IpSAIncome] = Json.format[IpSAIncome]
 
-  val desReads: Reads[DesSAIncome] = {
-    implicit val saReturnReads: Reads[DesSAReturn] = DesSAReturn.desReads
+  val desReads: Reads[IpSAIncome] = {
+    implicit val saReturnReads: Reads[IpSAReturn] = IpSAReturn.ipReads
 
-    Json.reads[DesSAIncome]
+    Json.reads[IpSAIncome]
   }
 }
 
-case class DesSAReturn(
+case class IpSAReturn(
   caseStartDate: Option[LocalDate],
   receivedDate: Option[LocalDate],
   utr: SaUtr,
@@ -54,9 +54,9 @@ case class DesSAReturn(
   addressTypeIndicator: Option[String] = None
 )
 
-object DesSAReturn {
-  implicit val format: Format[DesSAReturn] = new Format[DesSAReturn] {
-    override def writes(o: DesSAReturn): JsValue =
+object IpSAReturn {
+  implicit val format: Format[IpSAReturn] = new Format[IpSAReturn] {
+    override def writes(o: IpSAReturn): JsValue =
       Json.obj(
         "caseStartDate"            -> o.caseStartDate,
         "receivedDate"             -> o.receivedDate,
@@ -72,7 +72,7 @@ object DesSAReturn {
         "addressTypeIndicator"     -> o.addressTypeIndicator
       ) ++ Json.toJson(o.income).as[JsObject]
 
-    override def reads(json: JsValue): JsResult[DesSAReturn] =
+    override def reads(json: JsValue): JsResult[IpSAReturn] =
       for {
         caseStartDate            <- (json \ "caseStartDate").validateOpt[LocalDate]
         receivedDate             <- (json \ "receivedDate").validateOpt[LocalDate]
@@ -87,7 +87,7 @@ object DesSAReturn {
         telephoneNumber          <- (json \ "telephoneNumber").validateOpt[String]
         baseAddressEffectiveDate <- (json \ "baseAddressEffectiveDate").validateOpt[LocalDate]
         addressTypeIndicator     <- (json \ "addressTypeIndicator").validateOpt[String]
-      } yield DesSAReturn(
+      } yield IpSAReturn(
         caseStartDate,
         receivedDate,
         utr,
@@ -104,8 +104,8 @@ object DesSAReturn {
       )
   }
 
-  val desReads: Reads[DesSAReturn] = new Reads[DesSAReturn] {
-    override def reads(json: JsValue): JsResult[DesSAReturn] =
+  val ipReads: Reads[IpSAReturn] = new Reads[IpSAReturn] {
+    override def reads(json: JsValue): JsResult[IpSAReturn] =
       for {
         caseStartDate       <- (json \ "caseStartDate").validateOpt[LocalDate]
         receivedDate        <- (json \ "receivedDate").validateOpt[LocalDate]
@@ -121,7 +121,7 @@ object DesSAReturn {
         baseAddressEffectiveDate <- (json \ "baseAddressEffectivetDate")
                                       .validateOpt[LocalDate] // misspelled as per the DES Spec
         addressTypeIndicator <- (json \ "addressTypeIndicator").validateOpt[String]
-      } yield DesSAReturn(
+      } yield IpSAReturn(
         caseStartDate,
         receivedDate,
         utr,

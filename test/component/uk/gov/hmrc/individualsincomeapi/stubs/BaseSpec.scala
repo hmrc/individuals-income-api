@@ -19,7 +19,7 @@ package component.uk.gov.hmrc.individualsincomeapi.stubs
 import com.github.tomakehurst.wiremock.WireMockServer
 import com.github.tomakehurst.wiremock.client.WireMock
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration
-import org.scalatest._
+import org.scalatest.*
 import org.scalatest.featurespec.AnyFeatureSpec
 import org.scalatest.matchers.should.Matchers
 import org.scalatestplus.play.guice.GuiceOneServerPerSuite
@@ -29,7 +29,7 @@ import play.api.inject.guice.GuiceApplicationBuilder
 import play.mvc.Http.MimeTypes.JSON
 
 import java.util.concurrent.TimeUnit
-import scala.concurrent.duration.Duration
+import scala.concurrent.duration.{Duration, FiniteDuration}
 
 trait BaseSpec
     extends AnyFeatureSpec with BeforeAndAfterAll with BeforeAndAfterEach with Matchers with GuiceOneServerPerSuite
@@ -41,23 +41,24 @@ trait BaseSpec
       "auditing.enabled"                                       -> false,
       "microservice.services.auth.port"                        -> AuthStub.port,
       "microservice.services.individuals-matching-api.port"    -> IndividualsMatchingApiStub.port,
-      "microservice.services.des.port"                         -> DesStub.port,
+      "microservice.services.des.port"                         -> IntegrationPlatformStub.port,
+      "microservice.services.hip.port"                         -> IntegrationPlatformStub.port,
       "microservice.services.integration-framework.port"       -> IfStub.port,
       "microservice.services.cacheable.short-lived-cache.port" -> Save4LaterStub.port,
       "run.mode"                                               -> "It"
     )
     .build()
 
-  val timeout = Duration(5, TimeUnit.SECONDS)
+  val timeout: FiniteDuration = Duration(5, TimeUnit.SECONDS)
   val serviceUrl = s"http://localhost:$port"
-  val mocks = Seq(AuthStub, IndividualsMatchingApiStub, DesStub, Save4LaterStub, IfStub)
+  val mocks: Seq[MockHost] = Seq(AuthStub, IndividualsMatchingApiStub, IntegrationPlatformStub, Save4LaterStub, IfStub)
   val authToken = "Bearer AUTH_TOKEN"
   val clientId = "CLIENT_ID"
-  val acceptHeaderP1 = ACCEPT               -> "application/vnd.hmrc.P1.0+json"
-  val acceptHeaderP2 = ACCEPT               -> "application/vnd.hmrc.2.0+json"
-  val correlationIdHeader = "CorrelationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a"
+  val acceptHeaderP1: (String, String) = ACCEPT               -> "application/vnd.hmrc.P1.0+json"
+  val acceptHeaderP2: (String, String) = ACCEPT               -> "application/vnd.hmrc.2.0+json"
+  val correlationIdHeader: (String, String) = "CorrelationId" -> "188e9400-b636-4a3b-80ba-230a8c72b92a"
 
-  protected def requestHeaders(acceptHeader: (String, String) = acceptHeaderP1) =
+  protected def requestHeaders(acceptHeader: (String, String) = acceptHeaderP1): Map[String, String] =
     Map(CONTENT_TYPE -> JSON, AUTHORIZATION -> authToken, acceptHeader, correlationIdHeader)
 
   protected def errorResponse(message: String) =

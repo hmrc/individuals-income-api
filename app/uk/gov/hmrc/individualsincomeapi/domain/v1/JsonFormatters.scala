@@ -17,7 +17,7 @@
 package uk.gov.hmrc.individualsincomeapi.domain.v1
 
 import play.api.libs.json._
-import uk.gov.hmrc.individualsincomeapi.domain.des.{DesEmployment, DesEmploymentPayFrequency, DesEmployments, DesPayment}
+import uk.gov.hmrc.individualsincomeapi.domain.des.{IpEmployment, IpEmploymentPayFrequency, IpEmployments, IpPayment}
 import uk.gov.hmrc.individualsincomeapi.domain.{ErrorInvalidRequest, ErrorResponse}
 
 import java.util.UUID
@@ -46,11 +46,11 @@ object JsonFormatters {
 
   implicit val matchedCitizenJsonFormat: Format[MatchedCitizen] = Json.format[MatchedCitizen]
 
-  implicit val desPaymentJsonFormat: Format[DesPayment] = Json.format[DesPayment]
-  implicit val desEmploymentPayFrequencyJsonFormat: Format[DesEmploymentPayFrequency.Value] =
-    Json.formatEnum(DesEmploymentPayFrequency)
-  implicit val desEmploymentJsonFormat: Format[DesEmployment] = Json.format[DesEmployment]
-  implicit val desEmploymentsJsonFormat: Format[DesEmployments] = Json.format[DesEmployments]
+  implicit val desPaymentJsonFormat: Format[IpPayment] = Json.format[IpPayment]
+  implicit val desEmploymentPayFrequencyJsonFormat: Format[IpEmploymentPayFrequency.Value] =
+    Json.formatEnum(IpEmploymentPayFrequency)
+  implicit val desEmploymentJsonFormat: Format[IpEmployment] = Json.format[IpEmployment]
+  implicit val desEmploymentsJsonFormat: Format[IpEmployments] = Json.format[IpEmployments]
 
   implicit val formatSaReturn: Format[SaSubmission] = Json.format[SaSubmission]
   implicit val formatSaAnnualReturns: Format[SaTaxReturn] = Json.format[SaTaxReturn]
