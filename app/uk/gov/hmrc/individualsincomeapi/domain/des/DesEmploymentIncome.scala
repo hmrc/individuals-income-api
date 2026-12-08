@@ -23,9 +23,7 @@ import uk.gov.hmrc.individualsincomeapi.domain.v1.Payment
 
 import java.time.LocalDate
 
-case class DesEmployments(employments: Seq[DesEmployment])
-
-case class DesAddress(
+case class IpAddress(
   line1: Option[String] = None,
   line2: Option[String] = None,
   line3: Option[String] = None,
@@ -36,8 +34,8 @@ case class DesAddress(
   addressType: Option[String] = None
 )
 
-object DesAddress {
-  implicit val desReads: Reads[DesAddress] = (
+object IpAddress {
+  implicit val desReads: Reads[IpAddress] = (
     (__ \ "line1").readNullable[String] and
       (__ \ "line2").readNullable[String] and
       (__ \ "line3").readNullable[String] and
@@ -46,26 +44,29 @@ object DesAddress {
       (__ \ "postalCode").readNullable[String] and
       (__ \ "effectiveDate").readNullable[LocalDate] and
       (__ \ "addressType").readNullable[String]
-  )(DesAddress.apply)
-  implicit val apiWrites: Writes[DesAddress] = Json.writes[DesAddress]
+  )(IpAddress.apply)
+  implicit val apiWrites: Writes[IpAddress] = Json.writes[IpAddress]
 }
 
-case class DesPayment(
+case class IpPayment(
   paymentDate: LocalDate,
   totalPayInPeriod: Double,
   weekPayNumber: Option[Int] = None,
   monthPayNumber: Option[Int] = None
 )
+object IpPayment {
+  given ipPaymentFormats: OFormat[IpPayment] = Json.format[IpPayment]
+}
 
-case class DesEmployment(
-  payments: Seq[DesPayment],
+case class IpEmployment(
+  payments: Seq[IpPayment],
   employerName: Option[String] = None,
-  employerAddress: Option[DesAddress] = None,
+  employerAddress: Option[IpAddress] = None,
   employerDistrictNumber: Option[String] = None,
   employerSchemeReference: Option[String] = None,
   employmentStartDate: Option[LocalDate] = None,
   employmentLeavingDate: Option[LocalDate] = None,
-  employmentPayFrequency: Option[DesEmploymentPayFrequency.Value] = None
+  employmentPayFrequency: Option[IpEmploymentPayFrequency.Value] = None
 ) {
 
   val employerPayeReference: Option[EmpRef] =
@@ -74,18 +75,27 @@ case class DesEmployment(
       case _                                             => None
     }
 }
-
-object DesEmploymentPayFrequency extends Enumeration {
-  val W1, W2, W4, IO, IR, M1, M3, M6, MA = Value
+object IpEmployment {
+  given ipEmploymentFormats: OFormat[IpEmployment] = Json.format[IpEmployment]
 }
 
-object DesEmployments {
-  def toPayments(desEmployment: DesEmployment): Seq[Payment] =
-    desEmployment.payments map { payment =>
+object IpEmploymentPayFrequency extends Enumeration {
+  type IpEmploymentPayFrequency = Value
+  val W1, W2, W4, IO, IR, M1, M3, M6, MA = Value
+
+  given ipEmploymentPayFrequencyFormat: Format[IpEmploymentPayFrequency] = Json.formatEnum(this)
+}
+
+case class IpEmployments(employments: Seq[IpEmployment])
+object IpEmployments {
+  given ipEmploymentFormats: OFormat[IpEmployments] = Json.format[IpEmployments]
+
+  def toPayments(ipEmployment: IpEmployment): Seq[Payment] =
+    ipEmployment.payments map { payment =>
       Payment(
         taxablePayment = payment.totalPayInPeriod,
         paymentDate = payment.paymentDate,
-        employerPayeReference = desEmployment.employerPayeReference,
+        employerPayeReference = ipEmployment.employerPayeReference,
         monthPayNumber = payment.monthPayNumber,
         weekPayNumber = payment.weekPayNumber
       )
