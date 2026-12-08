@@ -26,7 +26,7 @@ import play.api.mvc.RequestHeader
 import play.api.test.FakeRequest
 import uk.gov.hmrc.domain.{EmpRef, Nino}
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
-import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
+import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformConnector}
 import uk.gov.hmrc.individualsincomeapi.domain.*
 import uk.gov.hmrc.individualsincomeapi.domain.des.{IpEmployment, IpEmployments, IpPayment}
 import uk.gov.hmrc.individualsincomeapi.domain.v1.SandboxIncomeData.*
@@ -56,8 +56,8 @@ class IncomeServiceSpec extends SpecBase with MockitoSugar with ScalaFutures wit
     }
 
     val mockMatchingConnector = mock[IndividualsMatchingApiConnector]
-    val mockIpRouter = mock[IntegrationPlatformRouter]
-    val liveIncomeService = new LiveIncomeService(mockMatchingConnector, mockIpRouter, 1, stubCache)
+    val mockIpConnector = mock[IntegrationPlatformConnector]
+    val liveIncomeService = new LiveIncomeService(mockMatchingConnector, mockIpConnector, 1, stubCache)
     val sandboxIncomeService = new SandboxIncomeService()
   }
   private val ipName = integrationPlatformName(app)
@@ -70,7 +70,7 @@ class IncomeServiceSpec extends SpecBase with MockitoSugar with ScalaFutures wit
       val desEmployments = Seq(IpEmployment(Seq(IpPayment(parse("2016-02-28"), 10.50))))
 
       `given`(mockMatchingConnector.resolve(matchedCitizen.matchId)).willReturn(successful(matchedCitizen))
-      `given`(mockIpRouter.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
+      `given`(mockIpConnector.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
         .willReturn(successful(desEmployments))
 
       val result = await(liveIncomeService.fetchIncomeByMatchId(matchedCitizen.matchId, interval)(using hc, rd))
@@ -90,7 +90,7 @@ class IncomeServiceSpec extends SpecBase with MockitoSugar with ScalaFutures wit
       )
 
       `given`(mockMatchingConnector.resolve(matchedCitizen.matchId)).willReturn(successful(matchedCitizen))
-      `given`(mockIpRouter.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
+      `given`(mockIpConnector.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
         .willReturn(successful(desEmployments))
 
       val result = await(liveIncomeService.fetchIncomeByMatchId(matchedCitizen.matchId, interval)(using hc, rd))
@@ -104,7 +104,7 @@ class IncomeServiceSpec extends SpecBase with MockitoSugar with ScalaFutures wit
 
     "Return empty list when there are no payments for a given period" in new Setup {
       `given`(mockMatchingConnector.resolve(matchedCitizen.matchId)).willReturn(successful(matchedCitizen))
-      `given`(mockIpRouter.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
+      `given`(mockIpConnector.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
         .willReturn(successful(Seq.empty))
 
       val result = await(liveIncomeService.fetchIncomeByMatchId(matchedCitizen.matchId, interval)(using hc, rd))
@@ -124,7 +124,7 @@ class IncomeServiceSpec extends SpecBase with MockitoSugar with ScalaFutures wit
     s"fail when $ipName returns an error" in new Setup {
 
       `given`(mockMatchingConnector.resolve(matchedCitizen.matchId)).willReturn(successful(matchedCitizen))
-      `given`(mockIpRouter.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
+      `given`(mockIpConnector.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
         .willReturn(failed(new RuntimeException("test error")))
 
       intercept[RuntimeException](
@@ -136,14 +136,14 @@ class IncomeServiceSpec extends SpecBase with MockitoSugar with ScalaFutures wit
       val desEmployments = Seq(IpEmployment(Seq(IpPayment(parse("2016-02-28"), 10.50))))
 
       `given`(mockMatchingConnector.resolve(matchedCitizen.matchId)).willReturn(successful(matchedCitizen))
-      `given`(mockIpRouter.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
+      `given`(mockIpConnector.fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using any(), any(), any()))
         .willReturn(Future.failed(UpstreamErrorResponse("""¯\_(ツ)_/¯""", 503, 503)))
         .willReturn(successful(desEmployments))
 
       val result = await(liveIncomeService.fetchIncomeByMatchId(matchedCitizen.matchId, interval)(using hc, rd))
       result shouldBe List(Payment(10.5, parse("2016-02-28")))
 
-      verify(mockIpRouter, times(2)).fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using
+      verify(mockIpConnector, times(2)).fetchEmployments(eqTo(matchedCitizen.nino), eqTo(interval))(using
         any(),
         any(),
         any()
@@ -157,7 +157,7 @@ class IncomeServiceSpec extends SpecBase with MockitoSugar with ScalaFutures wit
       `given`(mockMatching.resolve(eqTo(matchedCitizen.matchId))(using any(), any()))
         .willReturn(successful(matchedCitizen))
 
-      val mockDes = mock[IntegrationPlatformRouter]
+      val mockDes = mock[IntegrationPlatformConnector]
       val stubCache = new CacheService(null, null) {
         override def get[T: Format](cacheId: CacheId, fallbackFunction: => Future[T]): Future[T] =
           Future.successful(employments.asInstanceOf[T])

@@ -33,7 +33,7 @@ import play.api.test.FakeRequest
 import uk.gov.hmrc.domain.Nino
 import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.http.{HeaderCarrier, HeaderNames, UpstreamErrorResponse}
-import uk.gov.hmrc.individualsincomeapi.connector.{DesConnector, HipConnector, IntegrationPlatformConnector}
+import uk.gov.hmrc.individualsincomeapi.connector.IntegrationPlatformConnector
 import uk.gov.hmrc.individualsincomeapi.domain.*
 import uk.gov.hmrc.individualsincomeapi.domain.des.*
 import uk.gov.hmrc.play.bootstrap.config.ServicesConfig
@@ -193,18 +193,20 @@ class DesConnectorSpec extends IntegrationPlatformConnectorSpec {
   val desEnvironment = "DES_ENVIRONMENT"
   val originatorId = "CLIENT_ID"
 
-  def fakeApplication(): Application =
+  override def fakeApplication(): Application =
     new GuiceApplicationBuilder()
       .bindings(bindModules*)
       .configure(
         "microservice.services.des.host"                -> "127.0.0.1",
         "microservice.services.des.port"                -> "11122",
         "microservice.services.des.authorization-token" -> desAuthorizationToken,
-        "microservice.services.des.environment"         -> desEnvironment
+        "microservice.services.des.environment"         -> desEnvironment,
+        "feature-toggle.hip.api-6077"                   -> false
       )
       .build()
 
-  def createIpConnector(): DesConnector = fakeApplication().injector.instanceOf[DesConnector]
+  def createIpConnector(): IntegrationPlatformConnector =
+    fakeApplication().injector.instanceOf[IntegrationPlatformConnector]
 
   override def stubEmpHeaders(mappingBuilder: MappingBuilder): MappingBuilder =
     mappingBuilder
@@ -224,7 +226,7 @@ class DesConnectorSpec extends IntegrationPlatformConnectorSpec {
     await(connector.fetchSelfAssessmentIncome(nino, interval))
   }
 
-  "DesConnector when extracting X-Correlation-Id" should {
+  "IntegrationPlatformConnector when extracting X-Correlation-Id" should {
 
     "extractCorrelationId return header when CorrelationId is present" in new Setup {
       val request: FakeRequest[AnyContentAsEmpty.type] =
@@ -250,19 +252,27 @@ class HipConnectorSpec extends IntegrationPlatformConnectorSpec {
       .bindings(bindModules*)
       .configure(
         "microservice.services.hip.host" -> "127.0.0.1",
-        "microservice.services.hip.port" -> "11122"
+        "microservice.services.hip.port" -> "11122",
+        "feature-toggle.hip.api-6077"    -> true
       )
       .build()
 
-  override def createIpConnector(): HipConnector = new HipConnector(servicesConfig, httpClientV2) {
-    override def genHipAuthToken: String = hipAuthToken
-    override def genXReceiptDate: String = hipXReceipt
-    override def genCorrelationId: String = hipCorrelationId
-  }
+  override def createIpConnector(): IntegrationPlatformConnector =
+    new IntegrationPlatformConnector(servicesConfig, httpClientV2) {
+      override def setHeaders(): Seq[(String, String)] =
+        Seq(
+          "Authorization"         -> s"Basic $hipAuthToken",
+          "Content-Type"          -> "application/json",
+          "X-Receipt-Date"        -> hipXReceipt,
+          "X-Transmitting-System" -> "HIP"
+        )
+
+      override def genCorrelationId(): String = hipCorrelationId
+    }
 
   val hipAuthToken = "Hip Test Token"
   val hipXReceipt = "Hip X Receipt Date"
-  val hipCorrelationId = "Hip correclation Id"
+  val hipCorrelationId = "Hip correlation Id"
 
   def stubEmpHeaders(mappingBuilder: MappingBuilder): MappingBuilder =
     mappingBuilder

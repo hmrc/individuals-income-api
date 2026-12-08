@@ -27,7 +27,7 @@ import play.api.test.FakeRequest
 import uk.gov.hmrc.domain.{Nino, SaUtr}
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
 import uk.gov.hmrc.individualsincomeapi.cache.v1.{CacheRepositoryConfiguration, ShortLivedCache}
-import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
+import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformConnector}
 import uk.gov.hmrc.individualsincomeapi.domain.*
 import uk.gov.hmrc.individualsincomeapi.domain.des.{IpSAIncome, IpSAReturn, SAIncome}
 import uk.gov.hmrc.individualsincomeapi.domain.v1.*
@@ -58,7 +58,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchSaFootprint(liveMatchId, taxYearInterval))
 
@@ -83,7 +83,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval))
         .willReturn(Future.failed(UpstreamErrorResponse("""¯\_(ツ)_/¯""", 503, 503)))
         .willReturn(successful(ipIncomes))
 
@@ -95,7 +95,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
         )
       )
 
-      verify(mockIpRouter, times(2)).fetchSelfAssessmentIncome(any(), any())(using any(), any(), any())
+      verify(mockIpConnector, times(2)).fetchSelfAssessmentIncome(any(), any())(using any(), any(), any())
     }
   }
 
@@ -148,7 +148,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchEmploymentsIncome(liveMatchId, taxYearInterval))
 
@@ -216,7 +216,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchSelfEmploymentsIncome(liveMatchId, taxYearInterval))
 
@@ -271,7 +271,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchReturnsSummary(liveMatchId, taxYearInterval))
 
@@ -326,7 +326,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchTrustsIncome(liveMatchId, taxYearInterval))
 
@@ -381,7 +381,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchForeignIncome(liveMatchId, taxYearInterval))
 
@@ -436,7 +436,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchPartnershipsIncome(liveMatchId, taxYearInterval))
 
@@ -491,7 +491,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchInterestsAndDividendsIncome(liveMatchId, taxYearInterval))
 
@@ -561,7 +561,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchUkPropertiesIncome(liveMatchId, taxYearInterval))
 
@@ -616,7 +616,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchPensionsAndStateBenefitsIncome(liveMatchId, taxYearInterval))
 
@@ -682,7 +682,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchAdditionalInformation(liveMatchId, taxYearInterval))
 
@@ -740,7 +740,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(ipIncomes))
 
       val result = await(liveSaIncomeService.fetchOtherIncome(liveMatchId, taxYearInterval))
 
@@ -817,7 +817,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Seq(income)))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Seq(income)))
 
       val result = await(liveSaIncomeService.fetchSaIncomeSources(liveMatchId, taxYearInterval))
 
@@ -868,7 +868,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Seq(income)))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Seq(income)))
 
       val result = await(liveSaIncomeService.fetchSaIncomeSources(liveMatchId, taxYearInterval))
 
@@ -900,7 +900,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
         .willReturn(Future.successful(None))
 
       conversions.foreach { case (indicator, addressType) =>
-        `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval))
+        `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval))
           .willReturn(
             successful(
               Seq(
@@ -940,7 +940,7 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
       `given`(matchingConnector.resolve(liveMatchId)).willReturn(successful(MatchedCitizen(liveMatchId, liveNino)))
       `given`(mockCache.fetchAndGetEntry[Seq[IpSAIncome]](eqTo(saCacheId.id))(using any()))
         .willReturn(Future.successful(None))
-      `given`(mockIpRouter.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Nil))
+      `given`(mockIpConnector.fetchSelfAssessmentIncome(liveNino, taxYearInterval)).willReturn(successful(Nil))
 
       val result = await(liveSaIncomeService.fetchSaIncomeSources(liveMatchId, taxYearInterval))
       result shouldBe empty
@@ -959,12 +959,12 @@ class SaIncomeServiceSpec extends TestSupport with MockitoSugar with ScalaFuture
     implicit val hc: HeaderCarrier = HeaderCarrier()
     implicit val rd: RequestHeader = FakeRequest()
     val matchingConnector = mock[IndividualsMatchingApiConnector]
-    val mockIpRouter = mock[IntegrationPlatformRouter]
+    val mockIpConnector = mock[IntegrationPlatformConnector]
     val mockCache = mock[ShortLivedCache]
     val mockConfig = mock[CacheRepositoryConfiguration]
     val cacheService = new CacheService(mockCache, mockConfig)
     val sandboxSaIncomeService = new SandboxSaIncomeService()
-    val liveSaIncomeService = new LiveSaIncomeService(matchingConnector, mockIpRouter, cacheService, 1)
+    val liveSaIncomeService = new LiveSaIncomeService(matchingConnector, mockIpConnector, cacheService, 1)
   }
 
   trait TestData {

@@ -18,7 +18,7 @@ package uk.gov.hmrc.individualsincomeapi.services.v1
 
 import play.api.mvc.RequestHeader
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
-import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
+import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformConnector}
 import uk.gov.hmrc.individualsincomeapi.domain.MatchNotFoundException
 import uk.gov.hmrc.individualsincomeapi.domain.des.IpEmployments
 import uk.gov.hmrc.individualsincomeapi.domain.v1.JsonFormatters.*
@@ -44,7 +44,7 @@ trait IncomeService {
 @Singleton
 class LiveIncomeService @Inject() (
   matchingConnector: IndividualsMatchingApiConnector,
-  ipConnector: IntegrationPlatformRouter,
+  ipConnector: IntegrationPlatformConnector,
   @Named("retryDelay") retryDelay: Int,
   cache: CacheService
 )(implicit ec: ExecutionContext)

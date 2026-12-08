@@ -19,7 +19,7 @@ package uk.gov.hmrc.individualsincomeapi.services.v1
 import play.api.mvc.RequestHeader
 import uk.gov.hmrc.domain.Nino
 import uk.gov.hmrc.http.{HeaderCarrier, UpstreamErrorResponse}
-import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformRouter}
+import uk.gov.hmrc.individualsincomeapi.connector.{IndividualsMatchingApiConnector, IntegrationPlatformConnector}
 import uk.gov.hmrc.individualsincomeapi.domain.*
 import uk.gov.hmrc.individualsincomeapi.domain.des.IpSAIncome
 import uk.gov.hmrc.individualsincomeapi.domain.v1.*
@@ -140,7 +140,7 @@ class SandboxSaIncomeService extends SaIncomeService {
 @Singleton
 class LiveSaIncomeService @Inject() (
   matchingConnector: IndividualsMatchingApiConnector,
-  ipRouter: IntegrationPlatformRouter,
+  ipConnector: IntegrationPlatformConnector,
   cacheService: CacheService,
   @Named("retryDelay") retryDelay: Int
 )(implicit ec: ExecutionContext)
@@ -152,7 +152,7 @@ class LiveSaIncomeService @Inject() (
   ): Future[Seq[IpSAIncome]] = {
     val cacheId = SaCacheId(nino, taxYearInterval)
     cacheService
-      .get[Seq[IpSAIncome]](cacheId, withRetry(ipRouter.fetchSelfAssessmentIncome(nino, taxYearInterval)))
+      .get[Seq[IpSAIncome]](cacheId, withRetry(ipConnector.fetchSelfAssessmentIncome(nino, taxYearInterval)))
   }
 
   private def withRetry[T](body: => Future[T]): Future[T] = body recoverWith {

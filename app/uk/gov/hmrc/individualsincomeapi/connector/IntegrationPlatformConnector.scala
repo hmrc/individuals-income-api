@@ -40,12 +40,58 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-trait IntegrationPlatformConnector(http: HttpClientV2)(implicit ec: ExecutionContext) extends Logging {
+class IntegrationPlatformConnector @Inject() (servicesConfig: ServicesConfig, http: HttpClientV2)(implicit
+  ec: ExecutionContext
+) extends Logging {
 
-  def serviceUrl: String
-  def setHeaders(): Seq[(String, String)]
-  def extractCorrelationId: RequestHeader => Seq[(String, String)]
-  def ipName: String
+  private val hip6077Enabled: Boolean = servicesConfig.getBoolean("feature-toggle.hip.api-6077")
+  private val ipName: String = if (hip6077Enabled) "HIP" else "DES"
+  private def serviceUrl: String = if (hip6077Enabled) servicesConfig.baseUrl("hip") else servicesConfig.baseUrl("des")
+
+  def setHeaders(): Seq[(String, String)] =
+    if (hip6077Enabled) {
+      Seq(
+        "Authorization"         -> s"Basic ${genHipAuthToken()}",
+        "Content-Type"          -> "application/json",
+        "X-Receipt-Date"        -> DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS)),
+        "X-Transmitting-System" -> "HIP"
+      )
+    } else {
+      Seq(
+        HeaderNames.authorisation -> s"Bearer ${servicesConfig.getString("microservice.services.des.authorization-token")}",
+        "Environment" -> servicesConfig.getString("microservice.services.des.environment"),
+        "Source"      -> "MDTP"
+      )
+    }
+
+  def extractCorrelationId: RequestHeader => Seq[(String, String)] =
+    if (hip6077Enabled) {
+      val (xHeader, hipHeader) = ("X-Correlation-ID", "correlationId")
+      req =>
+        (
+          req.headers.toSimpleMap.find { case (key, _) => key == hipHeader }
+            orElse req.headers.toSimpleMap.find { case (key, _) => key == xHeader }
+        )
+          .map { case (_, headerValue) => headerValue }
+          .fold(Seq(hipHeader -> genCorrelationId()))(headerValue => Seq(hipHeader -> headerValue))
+    } else {
+      val xHeader = "X-Correlation-ID"
+      req =>
+        req.headers
+          .get(xHeader)
+          .fold(Seq.empty)(headerValue => Seq(xHeader -> headerValue))
+    }
+
+  protected def genHipAuthToken(): String = {
+    val hipClientID = servicesConfig.getString("microservice.services.hip.clientID")
+    val hipClientSecret = servicesConfig.getString("microservice.services.hip.clientSecret")
+    Base64.getEncoder.encodeToString(s"$hipClientID:$hipClientSecret".getBytes(StandardCharsets.UTF_8))
+  }
+
+  protected def genCorrelationId(): String = randomUUID.toString
+
+  protected def genXReceiptDate(): String =
+    DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS))
 
   def fetchEmployments(nino: Nino, interval: Interval)(implicit
     hc: HeaderCarrier,
@@ -95,67 +141,4 @@ trait IntegrationPlatformConnector(http: HttpClientV2)(implicit ec: ExecutionCon
       logger.warn(s"$ipName Rate limited: $msg")
       Future.failed(new TooManyRequestException(msg))
   }
-}
-
-class DesConnector @Inject() (servicesConfig: ServicesConfig, http: HttpClientV2)(implicit ec: ExecutionContext)
-    extends IntegrationPlatformConnector(http) {
-
-  val ipName = "DES"
-
-  def serviceUrl: String = servicesConfig.baseUrl("des")
-
-  private def desBearerToken: String = servicesConfig.getString("microservice.services.des.authorization-token")
-  private lazy val desEnvironment = servicesConfig.getString("microservice.services.des.environment")
-
-  def setHeaders(): Seq[(String, String)] = Seq(
-    HeaderNames.authorisation -> s"Bearer $desBearerToken",
-    "Environment"             -> desEnvironment,
-    "Source"                  -> "MDTP"
-  )
-
-  val extractCorrelationId: RequestHeader => Seq[(String, String)] = {
-    val xHeader = "X-Correlation-ID"
-    req =>
-      req.headers
-        .get(xHeader)
-        .fold(Seq.empty)(headerValue => Seq(xHeader -> headerValue))
-  }
-}
-
-class HipConnector @Inject() (servicesConfig: ServicesConfig, http: HttpClientV2)(implicit ec: ExecutionContext)
-    extends IntegrationPlatformConnector(http) {
-
-  val ipName = "HIP"
-
-  def serviceUrl: String = servicesConfig.baseUrl("hip")
-
-  private lazy val hipClientID = servicesConfig.getString("microservice.services.hip.clientID")
-  private lazy val hipClientSecret = servicesConfig.getString("microservice.services.hip.clientSecret")
-
-  protected def genHipAuthToken: String =
-    Base64.getEncoder.encodeToString(s"$hipClientID:$hipClientSecret".getBytes(StandardCharsets.UTF_8))
-
-  protected def genCorrelationId: String = randomUUID.toString
-  protected def genXReceiptDate: String =
-    DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS))
-
-  def setHeaders(): Seq[(String, String)] = Seq(
-    "Authorization"         -> s"Basic $genHipAuthToken",
-    "Content-Type"          -> "application/json",
-    "X-Receipt-Date"        -> genXReceiptDate,
-    "X-Transmitting-System" -> "HIP"
-  )
-
-  // return either the hip correlationId otherwise the X-Correlation-ID
-  val extractCorrelationId: RequestHeader => Seq[(String, String)] = {
-    val (xHeader, hipHeader) = ("X-Correlation-ID", "correlationId")
-    req =>
-      (
-        req.headers.toSimpleMap.find { case (key, _) => key == hipHeader }
-          orElse req.headers.toSimpleMap.find { case (key, _) => key == xHeader }
-      )
-        .map { case (_, headerValue) => headerValue }
-        .fold(Seq(hipHeader -> genCorrelationId))(headerValue => Seq(hipHeader -> headerValue))
-  }
-
 }
