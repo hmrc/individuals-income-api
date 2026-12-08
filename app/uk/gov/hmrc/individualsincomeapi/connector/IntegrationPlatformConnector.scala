@@ -82,16 +82,13 @@ class IntegrationPlatformConnector @Inject() (servicesConfig: ServicesConfig, ht
           .fold(Seq.empty)(headerValue => Seq(xHeader -> headerValue))
     }
 
-  protected def genHipAuthToken(): String = {
+  private def genHipAuthToken(): String = {
     val hipClientID = servicesConfig.getString("microservice.services.hip.clientID")
     val hipClientSecret = servicesConfig.getString("microservice.services.hip.clientSecret")
     Base64.getEncoder.encodeToString(s"$hipClientID:$hipClientSecret".getBytes(StandardCharsets.UTF_8))
   }
 
   protected def genCorrelationId(): String = randomUUID.toString
-
-  protected def genXReceiptDate(): String =
-    DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS))
 
   def fetchEmployments(nino: Nino, interval: Interval)(implicit
     hc: HeaderCarrier,
