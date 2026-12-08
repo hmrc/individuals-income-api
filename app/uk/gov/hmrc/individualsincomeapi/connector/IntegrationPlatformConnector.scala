@@ -46,7 +46,7 @@ class IntegrationPlatformConnector @Inject() (servicesConfig: ServicesConfig, ht
 
   private val hip6077Enabled: Boolean = servicesConfig.getBoolean("feature-toggle.hip.api-6077")
   private val ipName: String = if (hip6077Enabled) "HIP" else "DES"
-  private def serviceUrl: String = if (hip6077Enabled) servicesConfig.baseUrl("hip") else servicesConfig.baseUrl("des")
+  private val serviceUrl: String = if (hip6077Enabled) servicesConfig.baseUrl("hip") else servicesConfig.baseUrl("des")
 
   def setHeaders(): Seq[(String, String)] =
     if (hip6077Enabled) {
