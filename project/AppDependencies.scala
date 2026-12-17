@@ -7,7 +7,7 @@ object AppDependencies {
   val hmrcMongo = s"$hmrc.mongo"
 
   val playVersion = "play-30"
-  val mongoVersion = "2.14.0"
+  val mongoVersion = "2.15.0"
   val bootstrapVersion = "10.9.0"
   val mockitoScalaVersion = "3.2.18.0"
 
