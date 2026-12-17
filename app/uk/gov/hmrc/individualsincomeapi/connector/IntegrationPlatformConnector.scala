@@ -66,20 +66,20 @@ class IntegrationPlatformConnector @Inject() (servicesConfig: ServicesConfig, ht
 
   def extractCorrelationId: RequestHeader => Seq[(String, String)] =
     if (hip6077Enabled) {
-      val (xHeader, hipHeader) = ("X-Correlation-ID", "correlationId")
+      val (xCorrHeader, corrHeader) = ("X-Correlation-ID", "correlationId")
       req =>
         (
-          req.headers.toSimpleMap.find { case (key, _) => key == hipHeader }
-            orElse req.headers.toSimpleMap.find { case (key, _) => key == xHeader }
+          req.headers.toSimpleMap.find { case (key, _) => key `equalsIgnoreCase` corrHeader }
+            orElse req.headers.toSimpleMap.find { case (key, _) => key `equalsIgnoreCase` xCorrHeader }
         )
           .map { case (_, headerValue) => headerValue }
-          .fold(Seq(hipHeader -> genCorrelationId()))(headerValue => Seq(hipHeader -> headerValue))
+          .fold(Seq(corrHeader -> genCorrelationId()))(headerValue => Seq(corrHeader -> headerValue))
     } else {
-      val xHeader = "X-Correlation-ID"
+      val xCorrHeader = "X-Correlation-ID"
       req =>
         req.headers
-          .get(xHeader)
-          .fold(Seq.empty)(headerValue => Seq(xHeader -> headerValue))
+          .get(xCorrHeader)
+          .fold(Seq.empty)(headerValue => Seq(xCorrHeader -> headerValue))
     }
 
   private def genHipAuthToken(): String = {
