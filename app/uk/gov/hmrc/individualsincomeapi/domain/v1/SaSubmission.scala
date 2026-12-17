@@ -19,7 +19,7 @@ package uk.gov.hmrc.individualsincomeapi.domain.v1
 import play.api.libs.json.{Format, Json}
 import uk.gov.hmrc.domain.SaUtr
 import uk.gov.hmrc.individualsincomeapi.domain.TaxYear
-import uk.gov.hmrc.individualsincomeapi.domain.des.DesSAIncome
+import uk.gov.hmrc.individualsincomeapi.domain.des.IpSAIncome
 
 import java.time.LocalDate
 
@@ -32,7 +32,7 @@ case class SaSubmission(utr: SaUtr, receivedDate: Option[LocalDate])
 case class SaRegistration(utr: SaUtr, registrationDate: Option[LocalDate])
 
 object SaTaxReturn {
-  def apply(desSaIncome: DesSAIncome): SaTaxReturn =
+  def apply(desSaIncome: IpSAIncome): SaTaxReturn =
     SaTaxReturn(
       TaxYear.fromEndYear(desSaIncome.taxYear.toInt),
       desSaIncome.returnList.map(r => SaSubmission(r.utr, r.receivedDate))
@@ -42,7 +42,7 @@ object SaTaxReturn {
 object SaFootprint {
   implicit def dateTimeOrdering: Ordering[LocalDate] = Ordering.fromLessThan(_ `isBefore` _)
 
-  def apply(desSaIncomes: Seq[DesSAIncome]): SaFootprint = {
+  def apply(desSaIncomes: Seq[IpSAIncome]): SaFootprint = {
     val saRegistrations =
       desSaIncomes.flatMap(_.returnList map (saReturn => SaRegistration(saReturn.utr, saReturn.caseStartDate))).toSet
     val saReturns = desSaIncomes.sortBy(_.taxYear.toInt).reverse map (r => SaTaxReturn(r))
@@ -56,7 +56,7 @@ case class SaAnnualEmployments(taxYear: TaxYear, employments: Seq[SaEmploymentsI
 case class SaEmploymentsIncome(utr: SaUtr, employmentIncome: Double)
 
 object SaAnnualEmployments {
-  def apply(desSaIncome: DesSAIncome): SaAnnualEmployments =
+  def apply(desSaIncome: IpSAIncome): SaAnnualEmployments =
     SaAnnualEmployments(
       TaxYear.fromEndYear(desSaIncome.taxYear.toInt),
       desSaIncome.returnList.map(sa => SaEmploymentsIncome(sa.utr, sa.income.incomeFromAllEmployments.getOrElse(0.0)))
@@ -68,7 +68,7 @@ case class SaAnnualSelfEmployments(taxYear: TaxYear, selfEmployments: Seq[SaSelf
 case class SaSelfEmploymentsIncome(utr: SaUtr, selfEmploymentProfit: Double)
 
 object SaAnnualSelfEmployments {
-  def apply(desSAIncome: DesSAIncome): SaAnnualSelfEmployments =
+  def apply(desSAIncome: IpSAIncome): SaAnnualSelfEmployments =
     SaAnnualSelfEmployments(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa =>
@@ -82,7 +82,7 @@ case class SaTaxReturnSummaries(taxYear: TaxYear, summary: Seq[SaTaxReturnSummar
 case class SaTaxReturnSummary(utr: SaUtr, totalIncome: Double)
 
 object SaTaxReturnSummaries {
-  def apply(desSAIncome: DesSAIncome): SaTaxReturnSummaries =
+  def apply(desSAIncome: IpSAIncome): SaTaxReturnSummaries =
     SaTaxReturnSummaries(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa => SaTaxReturnSummary(sa.utr, sa.income.incomeFromSelfAssessment.getOrElse(0.0)))
@@ -94,7 +94,7 @@ case class SaAnnualTrustIncomes(taxYear: TaxYear, trusts: Seq[SaAnnualTrustIncom
 case class SaAnnualTrustIncome(utr: SaUtr, trustIncome: Double)
 
 object SaAnnualTrustIncomes {
-  def apply(desSAIncome: DesSAIncome): SaAnnualTrustIncomes =
+  def apply(desSAIncome: IpSAIncome): SaAnnualTrustIncomes =
     SaAnnualTrustIncomes(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa => SaAnnualTrustIncome(sa.utr, sa.income.incomeFromTrust.getOrElse(0.0)))
@@ -106,7 +106,7 @@ case class SaAnnualForeignIncomes(taxYear: TaxYear, foreign: Seq[SaAnnualForeign
 case class SaAnnualForeignIncome(utr: SaUtr, foreignIncome: Double)
 
 object SaAnnualForeignIncomes {
-  def apply(desSAIncome: DesSAIncome): SaAnnualForeignIncomes =
+  def apply(desSAIncome: IpSAIncome): SaAnnualForeignIncomes =
     SaAnnualForeignIncomes(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa =>
@@ -120,7 +120,7 @@ case class SaAnnualUkPropertiesIncomes(taxYear: TaxYear, ukProperties: Seq[SaAnn
 case class SaAnnualUkPropertiesIncome(utr: SaUtr, totalProfit: Double)
 
 object SaAnnualUkPropertiesIncomes {
-  def apply(desSAIncome: DesSAIncome): SaAnnualUkPropertiesIncomes =
+  def apply(desSAIncome: IpSAIncome): SaAnnualUkPropertiesIncomes =
     SaAnnualUkPropertiesIncomes(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa => SaAnnualUkPropertiesIncome(sa.utr, sa.income.incomeFromProperty.getOrElse(0.0)))
@@ -132,7 +132,7 @@ case class SaAnnualAdditionalInformations(taxYear: TaxYear, additionalInformatio
 case class SaAnnualAdditionalInformation(utr: SaUtr, gainsOnLifePolicies: Double, sharesOptionsIncome: Double)
 
 object SaAnnualAdditionalInformations {
-  def apply(desSAIncome: DesSAIncome): SaAnnualAdditionalInformations =
+  def apply(desSAIncome: IpSAIncome): SaAnnualAdditionalInformations =
     SaAnnualAdditionalInformations(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa =>
@@ -150,7 +150,7 @@ case class SaAnnualPartnershipIncomes(taxYear: TaxYear, partnerships: Seq[SaAnnu
 case class SaAnnualPartnershipIncome(utr: SaUtr, partnershipProfit: Double)
 
 object SaAnnualPartnershipIncomes {
-  def apply(desSAIncome: DesSAIncome): SaAnnualPartnershipIncomes =
+  def apply(desSAIncome: IpSAIncome): SaAnnualPartnershipIncomes =
     SaAnnualPartnershipIncomes(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa =>
@@ -172,7 +172,7 @@ case class SaAnnualInterestAndDividendIncome(
 )
 
 object SaAnnualInterestAndDividendIncomes {
-  def apply(desSAIncome: DesSAIncome): SaAnnualInterestAndDividendIncomes =
+  def apply(desSAIncome: IpSAIncome): SaAnnualInterestAndDividendIncomes =
     SaAnnualInterestAndDividendIncomes(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa =>
@@ -194,7 +194,7 @@ case class SaAnnualPensionAndStateBenefitIncomes(
 case class SaAnnualPensionAndStateBenefitIncome(utr: SaUtr, totalIncome: Double)
 
 object SaAnnualPensionAndStateBenefitIncomes {
-  def apply(desSAIncome: DesSAIncome): SaAnnualPensionAndStateBenefitIncomes =
+  def apply(desSAIncome: IpSAIncome): SaAnnualPensionAndStateBenefitIncomes =
     SaAnnualPensionAndStateBenefitIncomes(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa =>
@@ -208,7 +208,7 @@ case class SaAnnualOtherIncomes(taxYear: TaxYear, other: Seq[SaAnnualOtherIncome
 case class SaAnnualOtherIncome(utr: SaUtr, otherIncome: Double)
 
 object SaAnnualOtherIncomes {
-  def apply(desSAIncome: DesSAIncome): SaAnnualOtherIncomes =
+  def apply(desSAIncome: IpSAIncome): SaAnnualOtherIncomes =
     SaAnnualOtherIncomes(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList.map(sa => SaAnnualOtherIncome(sa.utr, sa.income.incomeFromOther.getOrElse(0.0)))
@@ -218,7 +218,7 @@ object SaAnnualOtherIncomes {
 case class SaIncomeSources(taxYear: TaxYear, sources: Seq[SaIncomeSource])
 
 object SaIncomeSources {
-  def apply(desSAIncome: DesSAIncome): SaIncomeSources =
+  def apply(desSAIncome: IpSAIncome): SaIncomeSources =
     SaIncomeSources(
       TaxYear.fromEndYear(desSAIncome.taxYear.toInt),
       desSAIncome.returnList

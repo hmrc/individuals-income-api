@@ -73,7 +73,7 @@ class LiveRootControllerSpec extends SpecBase with AuthHelper with MockitoSugar 
         Future.successful(Enrolments(Set(Enrolment("test-scope"), Enrolment("test-scope-1"))))
       )
   }
-  
+
   trait NonLocalSetup extends Setup {
     implicit val env: Environment = Environment.simple(mode = Mode.Prod)
     val liveRootController = new RootController(
@@ -86,7 +86,7 @@ class LiveRootControllerSpec extends SpecBase with AuthHelper with MockitoSugar 
     )(using ec, appConfig, env)
 
   }
-  
+
   trait LocalSetup extends Setup {
     implicit val envLocal: Environment = Environment.simple(mode = Mode.Dev)
     val liveRootController = new RootController(
@@ -154,7 +154,7 @@ class LiveRootControllerSpec extends SpecBase with AuthHelper with MockitoSugar 
       verify(liveRootController.auditHelper, times(1))
         .auditApiResponse(any(), any(), any(), any(), any(), any())(using any())
     }
-    
+
     "Local setup return a 200 when a match id matches live data" in new LocalSetup {
 
       when(mockLiveCitizenMatchingService.matchCitizen(eqTo(matchId))(using any[HeaderCarrier], any[RequestHeader]))
